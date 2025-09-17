@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProfitInsight - Business Analytics Dashboard</title>
+    <meta name="description" content="Professional business analytics dashboard with interactive charts, 3D visualizations, and real-time insights">
+    <meta name="author" content="ProfitInsight">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* Custom animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes countUp {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes pulse3d {
+            0%, 100% { transform: scale(1) rotateY(0deg); }
+            50% { transform: scale(1.05) rotateY(5deg); }
+        }
+        
+        .animate-fade-in-up {
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+        
+        .animate-count-up {
+            animation: countUp 1s ease-out;
+        }
+        
+        .animate-pulse-3d {
+            animation: pulse3d 3s ease-in-out infinite;
+        }
+        
+        /* Glassmorphism effect */
+        .glass {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .glass-dark {
+            background: rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        /* 3D hover effects */
+        .hover-3d {
+            transition: transform 0.3s ease;
+        }
+        
+        .hover-3d:hover {
+            transform: perspective(1000px) rotateX(5deg) rotateY(5deg) translateZ(10px);
+        }
+        
+        /* Parallax background */
+        .parallax-bg {
+            background: linear-gradient(135deg, #9fdcdb 0%, #a8e6cf 50%, #dcedc1 100%);
+            background-size: 200% 200%;
+            animation: gradientShift 8s ease infinite;
+        }
+        
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        
+        /* Sidebar transition */
+        .sidebar-transition {
+            transition: width 0.3s ease, transform 0.3s ease;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #9fdcdb;
+            border-radius: 3px;
+        }
+        
+        /* Dark mode styles */
+        .dark {
+            background: #1a1a1a;
+            color: #ffffff;
+        }
+        
+        .dark .glass {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Loading animation */
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #9fdcdb;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="fixed inset-0 bg-white dark:bg-gray-900 z-50 flex items-center justify-center">
+        <div class="text-center">
+            <div class="loading-spinner mx-auto mb-4"></div>
+            <h2 class="text-2xl font-semibold text-gray-800 dark:text-white">Loading ProfitInsight...</h2>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div id="mainContainer" class="flex h-screen opacity-0 transition-opacity duration-500">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="sidebar-transition w-64 bg-white dark:bg-gray-800 shadow-lg border-r border-gray-200 dark:border-gray-700 flex flex-col">
+            <!-- Logo -->
+            <div class="p-6 border-b border-gray-200 dark:border-gray-700">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-[#9fdcdb] to-[#a8e6cf] rounded-xl flex items-center justify-center">
+                        <i class="fas fa-chart-line text-white text-lg"></i>
+                    </div>
+                    <div id="logoText">
+                        <h1 class="text-xl font-bold text-gray-800 dark:text-white">ProfitInsight</h1>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">Analytics Dashboard</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="flex-1 p-4">
+                <ul class="space-y-2">
+                    <li><a href="#" class="nav-item active flex items-center space-x-3 p-3 rounded-xl hover:bg-[#9fdcdb] hover:bg-opacity-20 transition-all duration-200 group" data-section="overview">
+                        <i class="fas fa-home text-[#9fdcdb] group-hover:scale-110 transition-transform"></i>
+                        <span class="nav-text font-medium text-gray-700 dark:text-gray-300">Overview</span>
+                    </a></li>
+                    <li><a href="#" class="nav-item flex items-center space-x-3 p-3 rounded-xl hover:bg-[#9fdcdb] hover:bg-opacity-20 transition-all duration-200 group" data-section="sales">
+                        <i class="fas fa-chart-bar text-gray-400 group-hover:text-[#9fdcdb] group-hover:scale-110 transition-all"></i>
+                        <span class="nav-text font-medium text-gray-700 dark:text-gray-300">Sales</span>
+                    </a></li>
+                    <li><a href="#" class="nav-item flex items-center space-x-3 p-3 rounded-xl hover:bg-[#9fdcdb] hover:bg-opacity-20 transition-all duration-200 group" data-section="products">
+                        <i class="fas fa-box text-gray-400 group-hover:text-[#9fdcdb] group-hover:scale-110 transition-all"></i>
+                        <span class="nav-text font-medium text-gray-700 dark:text-gray-300">Products</span>
+                    </a></li>
+                    <li><a href="#" class="nav-item flex items-center space-x-3 p-3 rounded-xl hover:bg-[#9fdcdb] hover:bg-opacity-20 transition-all duration-200 group" data-section="forecast">
+                        <i class="fas fa-crystal-ball text-gray-400 group-hover:text-[#9fdcdb] group-hover:scale-110 transition-all"></i>
+                        <span class="nav-text font-medium text-gray-700 dark:text-gray-300">Forecast</span>
+                    </a></li>
+                    <li><a href="#" class="nav-item flex items-center space-x-3 p-3 rounded-xl hover:bg-[#9fdcdb] hover:bg-opacity-20 transition-all duration-200 group" data-section="reports">
+                        <i class="fas fa-file-alt text-gray-400 group-hover:text-[#9fdcdb] group-hover:scale-110 transition-all"></i>
+                        <span class="nav-text font-medium text-gray-700 dark:text-gray-300">Reports</span>
+                    </a></li>
+                    <li><a href="#" class="nav-item flex items-center space-x-3 p-3 rounded-xl hover:bg-[#9fdcdb] hover:bg-opacity-20 transition-all duration-200 group" data-section="settings">
+                        <i class="fas fa-cog text-gray-400 group-hover:text-[#9fdcdb] group-hover:scale-110 transition-all"></i>
+                        <span class="nav-text font-medium text-gray-700 dark:text-gray-300">Settings</span>
+                    </a></li>
+                </ul>
+            </nav>
+
+            <!-- Profile -->
+            <div class="p-4 border-t border-gray-200 dark:border-gray-700">
+                <div class="flex items-center space-x-3 p-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer">
+                    <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=40&h=40&fit=crop&crop=face" alt="Profile" class="w-10 h-10 rounded-full">
+                    <div id="profileText" class="nav-text">
+                        <p class="font-medium text-gray-800 dark:text-white">John Doe</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">Admin</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <!-- Top Navigation -->
+            <header class="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700 p-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <button id="sidebarToggle" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-bars text-gray-600 dark:text-gray-400"></i>
+                        </button>
+                        <div class="relative">
+                            <input type="text" placeholder="Search..." class="pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#9fdcdb] focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                            <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <!-- Theme Toggle -->
+                        <button id="themeToggle" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-moon text-gray-600 dark:text-gray-400"></i>
+                        </button>
+                        <!-- Notifications -->
+                        <button class="relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-bell text-gray-600 dark:text-gray-400"></i>
+                            <span class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">3</span>
+                        </button>
+                        <!-- User Menu -->
+                        <div class="relative">
+                            <button class="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                                <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=32&h=32&fit=crop&crop=face" alt="User" class="w-8 h-8 rounded-full">
+                                <i class="fas fa-chevron-down text-gray-400 text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content Area -->
+            <div class="flex-1 overflow-auto p-6">
+                <!-- Overview Section -->
+                <div id="overviewSection" class="section active">
+                    <!-- Header with Parallax Background -->
+                    <div class="parallax-bg rounded-2xl p-8 mb-8 text-white relative overflow-hidden">
+                        <div class="relative z-10">
+                            <h1 class="text-4xl font-bold mb-2 animate-fade-in-up">Welcome back, John!</h1>
+                            <p class="text-lg opacity-90 animate-fade-in-up" style="animation-delay: 0.2s;">Here's what's happening with your business today.</p>
+                        </div>
+                        <div class="absolute top-0 right-0 w-64 h-64 opacity-20">
+                            <div class="w-full h-full bg-white rounded-full animate-pulse-3d"></div>
+                        </div>
+                    </div>
+
+                    <!-- Time Range Selector -->
+                    <div class="mb-6 animate-fade-in-up" style="animation-delay: 0.4s;">
+                        <div class="flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex items-center space-x-4">
+                                <label class="text-sm font-medium text-gray-700 dark:text-gray-300">Time Range:</label>
+                                <select id="timeRange" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#9fdcdb] bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                                    <option value="7d">Last 7 days</option>
+                                    <option value="30d" selected>Last 30 days</option>
+                                    <option value="90d">Last 90 days</option>
+                                    <option value="1y">Last year</option>
+                                </select>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button class="px-4 py-2 bg-[#9fdcdb] text-white rounded-lg hover:bg-opacity-90 transition-colors">
+                                    <i class="fas fa-download mr-2"></i>Export CSV
+                                </button>
+                                <button class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">
+                                    <i class="fas fa-file-pdf mr-2"></i>Export PDF
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KPI Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="kpi-card glass rounded-2xl p-6 hover-3d animate-fade-in-up" style="animation-delay: 0.6s;">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-gradient-to-br from-green-400 to-green-600 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-dollar-sign text-white text-lg"></i>
+                                </div>
+                                <span class="text-green-500 text-sm font-medium">+12.5%</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-gray-800 dark:text-white mb-1" data-counter="847500">$0</h3>
+                            <p class="text-gray-600 dark:text-gray-400 text-sm">Total Revenue</p>
+                            <canvas class="sparkline mt-3" width="200" height="40"></canvas>
+                        </div>
+
+                        <div class="kpi-card glass rounded-2xl p-6 hover-3d animate-fade-in-up" style="animation-delay: 0.8s;">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-gradient-to-br from-blue-400 to-blue-600 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-chart-line text-white text-lg"></i>
+                                </div>
+                                <span class="text-blue-500 text-sm font-medium">+8.2%</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-gray-800 dark:text-white mb-1" data-counter="23.4">0%</h3>
+                            <p class="text-gray-600 dark:text-gray-400 text-sm">Profit Margin</p>
+                            <canvas class="sparkline mt-3" width="200" height="40"></canvas>
+                        </div>
+
+                        <div class="kpi-card glass rounded-2xl p-6 hover-3d animate-fade-in-up" style="animation-delay: 1.0s;">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-gradient-to-br from-purple-400 to-purple-600 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-shopping-cart text-white text-lg"></i>
+                                </div>
+                                <span class="text-purple-500 text-sm font-medium">+15.7%</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-gray-800 dark:text-white mb-1" data-counter="1247">0</h3>
+                            <p class="text-gray-600 dark:text-gray-400 text-sm">Total Orders</p>
+                            <canvas class="sparkline mt-3" width="200" height="40"></canvas>
+                        </div>
+
+                        <div class="kpi-card glass rounded-2xl p-6 hover-3d animate-fade-in-up" style="animation-delay: 1.2s;">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-gradient-to-br from-orange-400 to-orange-600 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-users text-white text-lg"></i>
+                                </div>
+                                <span class="text-orange-500 text-sm font-medium">+5.3%</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-gray-800 dark:text-white mb-1" data-counter="679">$0</h3>
+                            <p class="text-gray-600 dark:text-gray-400 text-sm">Avg Order Value</p>
+                            <canvas class="sparkline mt-3" width="200" height="40"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Charts Grid -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                        <!-- Revenue Trend Chart -->
+                        <div class="glass rounded-2xl p-6 animate-fade-in-up" style="animation-delay: 1.4s;">
+                            <div class="flex items-center justify-between mb-6">
+                                <h3 class="text-xl font-semibold text-gray-800 dark:text-white">Revenue Trend</h3>
+                                <div class="flex items-center space-x-2">
+                                    <button class="chart-filter active px-3 py-1 text-sm rounded-lg bg-[#9fdcdb] text-white" data-period="week">Week</button>
+                                    <button class="chart-filter px-3 py-1 text-sm rounded-lg text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700" data-period="month">Month</button>
+                                    <button class="chart-filter px-3 py-1 text-sm rounded-lg text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700" data-period="year">Year</button>
+                                </div>
+                            </div>
+                            <canvas id="revenueChart" width="400" height="200"></canvas>
+                        </div>
+
+                        <!-- Product Categories Chart -->
+                        <div class="glass rounded-2xl p-6 animate-fade-in-up" style="animation-delay: 1.6s;">
+                            <h3 class="text-xl font-semibold text-gray-800 dark:text-white mb-6">Product Categories</h3>
+                            <canvas id="categoriesChart" width="400" height="200"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Grid -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <!-- Products Table -->
+                        <div class="lg:col-span-2 glass rounded-2xl p-6 animate-fade-in-up" style="animation-delay: 1.8s;">
+                            <div class="flex items-center justify-between mb-6">
+                                <h3 class="text-xl font-semibold text-gray-800 dark:text-white">Top Products</h3>
+                                <div class="flex items-center space-x-2">
+                                    <input type="text" id="productSearch" placeholder="Search products..." class="px-3 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#9fdcdb] bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                                    <button class="px-3 py-1 text-sm bg-[#9fdcdb] text-white rounded-lg hover:bg-opacity-90">
+                                        <i class="fas fa-plus mr-1"></i>Add
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full">
+                                    <thead>
+                                        <tr class="border-b border-gray-200 dark:border-gray-700">
+                                            <th class="text-left py-3 px-2 font-medium text-gray-600 dark:text-gray-400 cursor-pointer hover:text-[#9fdcdb]" data-sort="name">
+                                                Product <i class="fas fa-sort ml-1"></i>
+                                            </th>
+                                            <th class="text-left py-3 px-2 font-medium text-gray-600 dark:text-gray-400 cursor-pointer hover:text-[#9fdcdb]" data-sort="sales">
+                                                Sales <i class="fas fa-sort ml-1"></i>
+                                            </th>
+                                            <th class="text-left py-3 px-2 font-medium text-gray-600 dark:text-gray-400 cursor-pointer hover:text-[#9fdcdb]" data-sort="profit">
+                                                Profit <i class="fas fa-sort ml-1"></i>
+                                            </th>
+                                            <th class="text-left py-3 px-2 font-medium text-gray-600 dark:text-gray-400">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="productsTableBody">
+                                        <!-- Products will be populated by JavaScript -->
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="flex items-center justify-between mt-4">
+                                <p class="text-sm text-gray-600 dark:text-gray-400">Showing 1-5 of 25 products</p>
+                                <div class="flex items-center space-x-2">
+                                    <button class="px-3 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700">Previous</button>
+                                    <button class="px-3 py-1 text-sm bg-[#9fdcdb] text-white rounded">1</button>
+                                    <button class="px-3 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700">2</button>
+                                    <button class="px-3 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700">Next</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Insights Panel -->
+                        <div class="glass rounded-2xl p-6 animate-fade-in-up" style="animation-delay: 2.0s;">
+                            <h3 class="text-xl font-semibold text-gray-800 dark:text-white mb-6">AI Insights</h3>
+                            <div class="space-y-4">
+                                <div class="p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl">
+                                    <div class="flex items-start space-x-3">
+                                        <i class="fas fa-lightbulb text-green-500 mt-1"></i>
+                                        <div>
+                                            <h4 class="font-medium text-green-800 dark:text-green-300">Opportunity</h4>
+                                            <p class="text-sm text-green-700 dark:text-green-400 mt-1">Consider promoting "Wireless Headphones" - 23% higher profit margin than average.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl">
+                                    <div class="flex items-start space-x-3">
+                                        <i class="fas fa-chart-line text-blue-500 mt-1"></i>
+                                        <div>
+                                            <h4 class="font-medium text-blue-800 dark:text-blue-300">Trend Alert</h4>
+                                            <p class="text-sm text-blue-700 dark:text-blue-400 mt-1">Smartphone accessories showing 15% growth this month.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="p-4 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-xl">
+                                    <div class="flex items-start space-x-3">
+                                        <i class="fas fa-exclamation-triangle text-orange-500 mt-1"></i>
+                                        <div>
+                                            <h4 class="font-medium text-orange-800 dark:text-orange-300">Action Needed</h4>
+                                            <p class="text-sm text-orange-700 dark:text-orange-400 mt-1">Reduce discount on "Gaming Mouse" - currently at 25% margin loss.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 3D Visualization -->
+                            <div class="mt-6">
+                                <h4 class="font-medium text-gray-800 dark:text-white mb-3">Profit Surface</h4>
+                                <div id="threeDVisualization" class="w-full h-48 bg-gray-100 dark:bg-gray-800 rounded-xl relative overflow-hidden">
+                                    <canvas id="threeDCanvas" class="w-full h-full"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Other Sections (Hidden by default) -->
+                <div id="salesSection" class="section hidden">
+                    <h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">Sales Analytics</h2>
+                    <div class="glass rounded-2xl p-6">
+                        <p class="text-gray-600 dark:text-gray-400">Sales analytics content will be displayed here.</p>
+                    </div>
+                </div>
+
+                <div id="productsSection" class="section hidden">
+                    <h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">Product Management</h2>
+                    <div class="glass rounded-2xl p-6">
+                        <p class="text-gray-600 dark:text-gray-400">Product management content will be displayed here.</p>
+                    </div>
+                </div>
+
+                <div id="forecastSection" class="section hidden">
+                    <h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">Sales Forecast</h2>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div class="glass rounded-2xl p-6">
+                            <h3 class="text-xl font-semibold text-gray-800 dark:text-white mb-4">3-Month Forecast</h3>
+                            <canvas id="forecastChart" width="400" height="200"></canvas>
+                        </div>
+                        <div class="glass rounded-2xl p-6">
+                            <h3 class="text-xl font-semibold text-gray-800 dark:text-white mb-4">Forecast Summary</h3>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                                    <span class="text-gray-600 dark:text-gray-400">Next Month</span>
+                                    <span class="font-semibold text-green-600">$892,000 (+5.2%)</span>
+                                </div>
+                                <div class="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                                    <span class="text-gray-600 dark:text-gray-400">Month 2</span>
+                                    <span class="font-semibold text-green-600">$934,000 (+4.7%)</span>
+                                </div>
+                                <div class="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                                    <span class="text-gray-600 dark:text-gray-400">Month 3</span>
+                                    <span class="font-semibold text-green-600">$978,000 (+4.7%)</span>
+                                </div>
+                            </div>
+                            <div class="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl">
+                                <h4 class="font-medium text-blue-800 dark:text-blue-300 mb-2">Recommendation</h4>
+                                <p class="text-sm text-blue-700 dark:text-blue-400">Based on current trends, consider increasing inventory for wireless accessories by 15% to meet projected demand.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="reportsSection" class="section hidden">
+                    <h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">Reports</h2>
+                    <div class="glass rounded-2xl p-6">
+                        <p class="text-gray-600 dark:text-gray-400">Reports content will be displayed here.</p>
+                    </div>
+                </div>
+
+                <div id="settingsSection" class="section hidden">
+                    <h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">Settings</h2>
+                    <div class="glass rounded-2xl p-6">
+                        <p class="text-gray-600 dark:text-gray-400">Settings content will be displayed here.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Onboarding Tooltip -->
+    <div id="onboardingTooltip" class="fixed z-50 bg-[#9fdcdb] text-white p-4 rounded-xl shadow-lg max-w-sm opacity-0 pointer-events-none transition-all duration-300">
+        <div class="flex items-start space-x-3">
+            <i class="fas fa-info-circle text-lg mt-1"></i>
+            <div>
+                <h4 class="font-semibold mb-1">Welcome to ProfitInsight!</h4>
+                <p class="text-sm opacity-90 mb-3">Click on the KPI cards to see detailed breakdowns, or use the sidebar to navigate between sections.</p>
+                <button id="dismissTooltip" class="text-xs bg-white bg-opacity-20 px-3 py-1 rounded-lg hover:bg-opacity-30 transition-colors">Got it!</button>
+            </div>
+        </div>
+        <div class="absolute bottom-0 left-6 w-0 h-0 border-l-8 border-r-8 border-t-8 border-l-transparent border-r-transparent border-t-[#9fdcdb] transform translate-y-full"></div>
+    </div>
+
+    <script>
+        // Sample JSON Data - Replace with API endpoints
+        const sampleData = {
+            kpis: {
+                revenue: 847500,
+                profitMargin: 23.4,
+                orders: 1247,
+                avgOrderValue: 679
+            },
+            revenueData: {
+                week: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    data: [12000, 15000, 18000, 14000, 22000, 25000, 19000]
+                },
+                month: {
+                    labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+                    data: [125000, 145000, 165000, 180000]
+                },
+                year: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                    data: [65000, 72000, 68000, 85000, 92000, 88000, 95000, 102000, 98000, 110000, 115000, 125000]
+                }
+            },
+            categories: {
+                labels: ['Electronics', 'Accessories', 'Gaming', 'Audio', 'Mobile'],
+                data: [35, 25, 20, 15, 5],
+                colors: ['#9fdcdb', '#a8e6cf', '#dcedc1', '#ffd3a5', '#fd9853']
+            },
+            products: [
+                { name: 'Wireless Headphones', sales: 1250, profit: 28500, category: 'Audio', trend: 'up' },
+                { name: 'Gaming Mouse', sales: 890, profit: 15600, category: 'Gaming', trend: 'down' },
+                { name: 'Smartphone Case', sales: 2100, profit: 31500, category: 'Accessories', trend: 'up' },
+                { name: 'Bluetooth Speaker', sales: 650, profit: 19500, category: 'Audio', trend: 'up' },
+                { name: 'Laptop Stand', sales: 420, profit: 8400, category: 'Accessories', trend: 'stable' }
+            ],
+            forecast: {
+                labels: ['Current', 'Month 1', 'Month 2', 'Month 3'],
+                actual: [847500, null, null, null],
+                predicted: [847500, 892000, 934000, 978000]
+            }
+        };
+
+        // Global variables
+        let charts = {};
+        let isDarkMode = false;
+        let sidebarCollapsed = false;
+        let currentSection = 'overview';
+
+        // Initialize the dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            // Show loading screen briefly
+            setTimeout(() => {
+                document.getElementById('loadingScreen').style.display = 'none';
+                document.getElementById('mainContainer').style.opacity = '1';
+                initializeDashboard();
+            }, 1500);
+        });
+
+        function initializeDashboard() {
+            setupEventListeners();
+            animateKPICounters();
+            initializeCharts();
+            populateProductsTable();
+            setupSparklines();
+            initialize3DVisualization();
+            showOnboardingTooltip();
+        }
+
+        function setupEventListeners() {
+            // Sidebar toggle
+            document.getElementById('sidebarToggle').addEventListener('click', toggleSidebar);
+            
+            // Theme toggle
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+            
+            // Navigation
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const section = item.dataset.section;
+                    switchSection(section);
+                });
+            });
+            
+            // Chart filters
+            document.querySelectorAll('.chart-filter').forEach(filter => {
+                filter.addEventListener('click', (e) => {
+                    const period = e.target.dataset.period;
+                    updateRevenueChart(period);
+                    
+                    // Update active state
+                    document.querySelectorAll('.chart-filter').forEach(f => f.classList.remove('active', 'bg-[#9fdcdb]', 'text-white'));
+                    e.target.classList.add('active', 'bg-[#9fdcdb]', 'text-white');
+                });
+            });
+            
+            // Time range selector
+            document.getElementById('timeRange').addEventListener('change', (e) => {
+                // Update all charts based on time range
+                updateChartsForTimeRange(e.target.value);
+            });
+            
+            // Product search
+            document.getElementById('productSearch').addEventListener('input', (e) => {
+                filterProducts(e.target.value);
+            });
+            
+            // Export buttons
+            document.querySelector('button:has(.fa-download)').addEventListener('click', exportCSV);
+            document.querySelector('button:has(.fa-file-pdf)').addEventListener('click', exportPDF);
+            
+            // Onboarding tooltip
+            document.getElementById('dismissTooltip').addEventListener('click', hideOnboardingTooltip);
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const logoText = document.getElementById('logoText');
+            const profileText = document.getElementById('profileText');
+            const navTexts = document.querySelectorAll('.nav-text');
+            
+            sidebarCollapsed = !sidebarCollapsed;
+            
+            if (sidebarCollapsed) {
+                sidebar.style.width = '80px';
+                logoText.style.display = 'none';
+                profileText.style.display = 'none';
+                navTexts.forEach(text => text.style.display = 'none');
+            } else {
+                sidebar.style.width = '256px';
+                setTimeout(() => {
+                    logoText.style.display = 'block';
+                    profileText.style.display = 'block';
+                    navTexts.forEach(text => text.style.display = 'block');
+                }, 150);
+            }
+        }
+
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            const body = document.body;
+            const themeIcon = document.querySelector('#themeToggle i');
+            
+            if (isDarkMode) {
+                body.classList.add('dark');
+                themeIcon.classList.remove('fa-moon');
+                themeIcon.classList.add('fa-sun');
+            } else {
+                body.classList.remove('dark');
+                themeIcon.classList.remove('fa-sun');
+                themeIcon.classList.add('fa-moon');
+            }
+            
+            // Update charts for theme
+            updateChartsTheme();
+        }
+
+        function switchSection(sectionName) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.add('hidden');
+                section.classList.remove('active');
+            });
+            
+            // Show selected section
+            const targetSection = document.getElementById(sectionName + 'Section');
+            if (targetSection) {
+                targetSection.classList.remove('hidden');
+                targetSection.classList.add('active');
+            }
+            
+            // Update navigation
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                item.querySelector('i').classList.remove('text-[#9fdcdb]');
+                item.querySelector('i').classList.add('text-gray-400');
+            });
+            
+            const activeNav = document.querySelector(`[data-section="${sectionName}"]`);
+            if (activeNav) {
+                activeNav.classList.add('active');
+                activeNav.querySelector('i').classList.add('text-[#9fdcdb]');
+                activeNav.querySelector('i').classList.remove('text-gray-400');
+            }
+            
+            currentSection = sectionName;
+            
+            // Initialize section-specific content
+            if (sectionName === 'forecast') {
+                initializeForecastChart();
+            }
+        }
+
+        function animateKPICounters() {
+            const counters = document.querySelectorAll('[data-counter]');
+            
+            counters.forEach(counter => {
+                const target = parseFloat(counter.dataset.counter);
+                const isPercentage = counter.textContent.includes('%');
+                const isCurrency = counter.textContent.includes('$');
+                
+                let current = 0;
+                const increment = target / 100;
+                const timer = setInterval(() => {
+                    current += increment;
+                    if (current >= target) {
+                        current = target;
+                        clearInterval(timer);
+                    }
+                    
+                    let displayValue = Math.floor(current);
+                    if (isPercentage) {
+                        displayValue = current.toFixed(1) + '%';
+                    } else if (isCurrency) {
+                        displayValue = '$' + displayValue.toLocaleString();
+                    } else {
+                        displayValue = displayValue.toLocaleString();
+                    }
+                    
+                    counter.textContent = displayValue;
+                    counter.classList.add('animate-count-up');
+                }, 20);
+            });
+        }
+
+        function initializeCharts() {
+            initializeRevenueChart();
+            initializeCategoriesChart();
+        }
+
+        function initializeRevenueChart() {
+            const ctx = document.getElementById('revenueChart').getContext('2d');
+            const data = sampleData.revenueData.month;
+            
+            charts.revenue = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Revenue',
+                        data: data.data,
+                        borderColor: '#9fdcdb',
+                        backgroundColor: 'rgba(159, 220, 219, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#9fdcdb',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        pointRadius: 6,
+                        pointHoverRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+                            },
+                            ticks: {
+                                color: isDarkMode ? '#ffffff' : '#666666',
+                                callback: function(value) {
+                                    return '$' + (value / 1000) + 'K';
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+                            },
+                            ticks: {
+                                color: isDarkMode ? '#ffffff' : '#666666'
+                            }
+                        }
+                    },
+                    animation: {
+                        duration: 1000,
+                        easing: 'easeInOutQuart'
+                    }
+                }
+            });
+        }
+
+        function initializeCategoriesChart() {
+            const ctx = document.getElementById('categoriesChart').getContext('2d');
+            const data = sampleData.categories;
+            
+            charts.categories = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        data: data.data,
+                        backgroundColor: data.colors,
+                        borderWidth: 0,
+                        hoverBorderWidth: 2,
+                        hoverBorderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: isDarkMode ? '#ffffff' : '#666666',
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        }
+                    },
+                    animation: {
+                        duration: 1000,
+                        easing: 'easeInOutQuart'
+                    }
+                }
+            });
+        }
+
+        function initializeForecastChart() {
+            if (charts.forecast) return; // Already initialized
+            
+            const ctx = document.getElementById('forecastChart');
+            if (!ctx) return;
+            
+            const data = sampleData.forecast;
+            
+            charts.forecast = new Chart(ctx.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        {
+                            label: 'Actual',
+                            data: data.actual,
+                            borderColor: '#9fdcdb',
+                            backgroundColor: 'rgba(159, 220, 219, 0.1)',
+                            borderWidth: 3,
+                            pointBackgroundColor: '#9fdcdb',
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 2,
+                            pointRadius: 6
+                        },
+                        {
+                            label: 'Forecast',
+                            data: data.predicted,
+                            borderColor: '#a8e6cf',
+                            backgroundColor: 'rgba(168, 230, 207, 0.1)',
+                            borderWidth: 3,
+                            borderDash: [5, 5],
+                            pointBackgroundColor: '#a8e6cf',
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 2,
+                            pointRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: isDarkMode ? '#ffffff' : '#666666'
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+                            },
+                            ticks: {
+                                color: isDarkMode ? '#ffffff' : '#666666',
+                                callback: function(value) {
+                                    return '$' + (value / 1000) + 'K';
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+                            },
+                            ticks: {
+                                color: isDarkMode ? '#ffffff' : '#666666'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateRevenueChart(period) {
+            if (!charts.revenue) return;
+            
+            const data = sampleData.revenueData[period];
+            charts.revenue.data.labels = data.labels;
+            charts.revenue.data.datasets[0].data = data.data;
+            charts.revenue.update('active');
+        }
+
+        function updateChartsTheme() {
+            Object.values(charts).forEach(chart => {
+                if (chart && chart.options) {
+                    // Update grid colors
+                    if (chart.options.scales) {
+                        Object.values(chart.options.scales).forEach(scale => {
+                            if (scale.grid) {
+                                scale.grid.color = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
+                            }
+                            if (scale.ticks) {
+                                scale.ticks.color = isDarkMode ? '#ffffff' : '#666666';
+                            }
+                        });
+                    }
+                    
+                    // Update legend colors
+                    if (chart.options.plugins && chart.options.plugins.legend && chart.options.plugins.legend.labels) {
+                        chart.options.plugins.legend.labels.color = isDarkMode ? '#ffffff' : '#666666';
+                    }
+                    
+                    chart.update();
+                }
+            });
+        }
+
+        function populateProductsTable() {
+            const tbody = document.getElementById('productsTableBody');
+            tbody.innerHTML = '';
+            
+            sampleData.products.forEach((product, index) => {
+                const row = document.createElement('tr');
+                row.className = 'border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors';
+                row.style.animationDelay = `${index * 0.1}s`;
+                row.classList.add('animate-fade-in-up');
+                
+                const trendIcon = product.trend === 'up' ? 'fa-arrow-up text-green-500' : 
+                                 product.trend === 'down' ? 'fa-arrow-down text-red-500' : 
+                                 'fa-minus text-gray-400';
+                
+                row.innerHTML = `
+                    <td class="py-3 px-2">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 bg-gradient-to-br from-[#9fdcdb] to-[#a8e6cf] rounded-lg flex items-center justify-center">
+                                <i class="fas fa-box text-white text-xs"></i>
+                            </div>
+                            <div>
+                                <p class="font-medium text-gray-800 dark:text-white">${product.name}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">${product.category}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3 px-2">
+                        <div class="flex items-center space-x-2">
+                            <span class="font-medium text-gray-800 dark:text-white">${product.sales.toLocaleString()}</span>
+                            <i class="fas ${trendIcon} text-xs"></i>
+                        </div>
+                    </td>
+                    <td class="py-3 px-2">
+                        <span class="font-medium text-gray-800 dark:text-white">$${product.profit.toLocaleString()}</span>
+                    </td>
+                    <td class="py-3 px-2">
+                        <div class="flex items-center space-x-2">
+                            <button class="p-1 text-gray-400 hover:text-[#9fdcdb] transition-colors">
+                                <i class="fas fa-eye text-sm"></i>
+                            </button>
+                            <button class="p-1 text-gray-400 hover:text-[#9fdcdb] transition-colors">
+                                <i class="fas fa-edit text-sm"></i>
+                            </button>
+                            <button class="p-1 text-gray-400 hover:text-[#9fdcdb] transition-colors">
+                                <i class="fas fa-star text-sm"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        function setupSparklines() {
+            const sparklines = document.querySelectorAll('.sparkline');
+            
+            sparklines.forEach((canvas, index) => {
+                const ctx = canvas.getContext('2d');
+                const data = generateSparklineData();
+                
+                drawSparkline(ctx, data, canvas.width, canvas.height);
+            });
+        }
+
+        function generateSparklineData() {
+            const points = 20;
+            const data = [];
+            let value = 50;
+            
+            for (let i = 0; i < points; i++) {
+                value += (Math.random() - 0.5) * 10;
+                value = Math.max(10, Math.min(90, value));
+                data.push(value);
+            }
+            
+            return data;
+        }
+
+        function drawSparkline(ctx, data, width, height) {
+            const padding = 5;
+            const chartWidth = width - padding * 2;
+            const chartHeight = height - padding * 2;
+            
+            const min = Math.min(...data);
+            const max = Math.max(...data);
+            const range = max - min;
+            
+            ctx.clearRect(0, 0, width, height);
+            ctx.strokeStyle = '#9fdcdb';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            
+            ctx.beginPath();
+            
+            data.forEach((value, index) => {
+                const x = padding + (index / (data.length - 1)) * chartWidth;
+                const y = padding + chartHeight - ((value - min) / range) * chartHeight;
+                
+                if (index === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            });
+            
+            ctx.stroke();
+        }
+
+        function initialize3DVisualization() {
+            const container = document.getElementById('threeDVisualization');
+            const canvas = document.getElementById('threeDCanvas');
+            
+            if (!window.THREE) {
+                // Fallback if Three.js doesn't load
+                container.innerHTML = '<div class="flex items-center justify-center h-full text-gray-500"><i class="fas fa-cube text-4xl"></i></div>';
+                return;
+            }
+            
+            try {
+                const scene = new THREE.Scene();
+                const camera = new THREE.PerspectiveCamera(75, container.offsetWidth / container.offsetHeight, 0.1, 1000);
+                const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true });
+                
+                renderer.setSize(container.offsetWidth, container.offsetHeight);
+                renderer.setClearColor(0x000000, 0);
+                
+                // Create a simple 3D surface representing profit data
+                const geometry = new THREE.PlaneGeometry(4, 4, 10, 10);
+                const vertices = geometry.attributes.position.array;
+                
+                // Modify vertices to create a profit surface
+                for (let i = 0; i < vertices.length; i += 3) {
+                    const x = vertices[i];
+                    const y = vertices[i + 1];
+                    vertices[i + 2] = Math.sin(x) * Math.cos(y) * 0.5; // Z coordinate
+                }
+                
+                geometry.attributes.position.needsUpdate = true;
+                geometry.computeVertexNormals();
+                
+                const material = new THREE.MeshPhongMaterial({
+                    color: 0x9fdcdb,
+                    transparent: true,
+                    opacity: 0.8,
+                    wireframe: false
+                });
+                
+                const mesh = new THREE.Mesh(geometry, material);
+                scene.add(mesh);
+                
+                // Add lighting
+                const light = new THREE.DirectionalLight(0xffffff, 1);
+                light.position.set(5, 5, 5);
+                scene.add(light);
+                
+                const ambientLight = new THREE.AmbientLight(0x404040, 0.4);
+                scene.add(ambientLight);
+                
+                camera.position.z = 5;
+                camera.position.y = 2;
+                camera.lookAt(0, 0, 0);
+                
+                // Animation loop
+                function animate() {
+                    requestAnimationFrame(animate);
+                    
+                    mesh.rotation.x += 0.005;
+                    mesh.rotation.z += 0.01;
+                    
+                    renderer.render(scene, camera);
+                }
+                
+                animate();
+                
+                // Handle resize
+                window.addEventListener('resize', () => {
+                    const width = container.offsetWidth;
+                    const height = container.offsetHeight;
+                    
+                    camera.aspect = width / height;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(width, height);
+                });
+                
+            } catch (error) {
+                console.error('3D visualization error:', error);
+                container.innerHTML = '<div class="flex items-center justify-center h-full text-gray-500"><i class="fas fa-cube text-4xl"></i></div>';
+            }
+        }
+
+        function showOnboardingTooltip() {
+            const tooltip = document.getElementById('onboardingTooltip');
+            const firstKpiCard = document.querySelector('.kpi-card');
+            
+            if (!firstKpiCard) return;
+            
+            setTimeout(() => {
+                const rect = firstKpiCard.getBoundingClientRect();
+                tooltip.style.left = rect.left + 'px';
+                tooltip.style.top = (rect.bottom + 10) + 'px';
+                tooltip.style.opacity = '1';
+                tooltip.style.pointerEvents = 'auto';
+            }, 3000);
+        }
+
+        function hideOnboardingTooltip() {
+            const tooltip = document.getElementById('onboardingTooltip');
+            tooltip.style.opacity = '0';
+            tooltip.style.pointerEvents = 'none';
+        }
+
+        function filterProducts(searchTerm) {
+            const rows = document.querySelectorAll('#productsTableBody tr');
+            
+            rows.forEach(row => {
+                const productName = row.querySelector('td:first-child .font-medium').textContent.toLowerCase();
+                const category = row.querySelector('td:first-child .text-xs').textContent.toLowerCase();
+                
+                if (productName.includes(searchTerm.toLowerCase()) || category.includes(searchTerm.toLowerCase())) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        function updateChartsForTimeRange(range) {
+            // This would typically fetch new data based on the time range
+            console.log('Updating charts for time range:', range);
+            
+            // Simulate data update with animation
+            Object.values(charts).forEach(chart => {
+                if (chart && chart.update) {
+                    chart.update('active');
+                }
+            });
+        }
+
+        function exportCSV() {
+            // Simple CSV export implementation
+            const csvData = [
+                ['Product', 'Sales', 'Profit', 'Category'],
+                ...sampleData.products.map(p => [p.name, p.sales, p.profit, p.category])
+            ];
+            
+            const csvContent = csvData.map(row => row.join(',')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'profit-insight-data.csv';
+            a.click();
+            
+            window.URL.revokeObjectURL(url);
+        }
+
+        function exportPDF() {
+            // Simple PDF export (would typically use a library like jsPDF)
+            alert('PDF export functionality would be implemented with a library like jsPDF');
+        }
+
+        // Add some interactive hover effects
+        document.addEventListener('mouseover', (e) => {
+            if (e.target.closest('.kpi-card')) {
+                e.target.closest('.kpi-card').style.transform = 'translateY(-5px) scale(1.02)';
+            }
+        });
+
+        document.addEventListener('mouseout', (e) => {
+            if (e.target.closest('.kpi-card')) {
+                e.target.closest('.kpi-card').style.transform = 'translateY(0) scale(1)';
+            }
+        });
+
+        // Add keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                hideOnboardingTooltip();
+            }
+            
+            // Arrow key navigation for sections
+            if (e.altKey) {
+                const sections = ['overview', 'sales', 'products', 'forecast', 'reports', 'settings'];
+                const currentIndex = sections.indexOf(currentSection);
+                
+                if (e.key === 'ArrowRight' && currentIndex < sections.length - 1) {
+                    switchSection(sections[currentIndex + 1]);
+                } else if (e.key === 'ArrowLeft' && currentIndex > 0) {
+                    switchSection(sections[currentIndex - 1]);
+                }
+            }
+        });
+
+        // Performance optimization: Lazy load heavy components
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const element = entry.target;
+                    if (element.id === 'threeDVisualization' && !element.dataset.loaded) {
+                        initialize3DVisualization();
+                        element.dataset.loaded = 'true';
+                    }
+                }
+            });
+        });
+
+        // Observe the 3D visualization container
+        const threeDContainer = document.getElementById('threeDVisualization');
+        if (threeDContainer) {
+            observer.observe(threeDContainer);
+        }
+    </script>
+</body>
+</html>
